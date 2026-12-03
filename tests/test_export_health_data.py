@@ -1,16 +1,43 @@
+import argparse
 import json
 from datetime import date
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from google_health_api.cli.commands import DATATYPE_COMMANDS
-from google_health_api.cli.main import build_parser
+from google_health_api.cli.main import build_parser as build_cli_parser
 from examples.export_health_data import (
     build_cli_command,
+    build_parser as build_export_parser,
     day_bounds,
-    parse_list_output,
-    parse_rollup_output,
     main,
+    parse_list_output,
+    parse_date,
+    parse_rollup_output,
 )
+
+
+def test_parse_date_accepts_local_day_offsets(monkeypatch) -> None:
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 3)
+
+    monkeypatch.setattr("examples.export_health_data.date", FixedDate)
+
+    assert parse_date("0") == date(2026, 12, 3)
+    assert parse_date("-1") == date(2026, 12, 2)
+    assert parse_date("-2") == date(2026, 12, 1)
+    args = build_export_parser().parse_args(
+        ["--date", "-1", "--output-folder", "export"]
+    )
+    assert args.date == date(2026, 12, 2)
+
+
+def test_parse_date_rejects_positive_offsets() -> None:
+    with pytest.raises(argparse.ArgumentTypeError):
+        parse_date("1")
 
 
 def test_day_bounds_respect_timezone_daylight_saving() -> None:
@@ -68,7 +95,7 @@ def test_build_cli_command_caps_sleep_page_size() -> None:
 def test_build_cli_command_is_accepted_for_every_data_type() -> None:
     target_day = date(2026, 12, 3)
     start, end = day_bounds(target_day, ZoneInfo("UTC"))
-    parser = build_parser()
+    parser = build_cli_parser()
 
     for data_type in DATATYPE_COMMANDS:
         command = build_cli_command(

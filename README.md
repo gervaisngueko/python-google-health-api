@@ -163,12 +163,14 @@ After authenticating with `google-health-cli login`, export all CLI-supported da
 
 ```powershell
 python examples\export_health_data.py `
-  --date 2026-12-03 `
+  --date 0 `
   --output-folder "C:\Users\gmngu\Documents\health-export" `
   --token-file "C:\path\to\token.json"
 ```
 
-The script uses the machine's local timezone by default; pass `--timezone Europe/Paris` to override it. It creates the output folder if needed, refuses to overwrite an existing export unless `--overwrite` is supplied, and records per-type errors in the JSON file.
+For `--date`, use `YYYY-MM-DD` or a local-day offset: `0` is today, `-1` is yesterday, and `-2` is two days ago. The script uses the machine's local timezone by default; pass `--timezone Europe/Paris` to override it. It creates the output folder if needed, refuses to overwrite an existing export unless `--overwrite` is supplied, and records per-type errors in the JSON file.
+
+Alternatively, run `examples\export_health_data.bat` to be prompted for the date and output folder. Its token prompt uses a configured default path if left blank.
 
 ### Key Capabilities
 * **Dynamic Schema Introspection**: Let agents query request/response layouts at runtime.

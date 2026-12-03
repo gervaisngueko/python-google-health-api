@@ -19,11 +19,23 @@ LIMITED_PAGE_SIZE_TYPES = {"exercise", "sleep"}
 
 
 def parse_date(value: str) -> date:
-    """Parse an ISO calendar date for argparse."""
+    """Parse an ISO date or a day offset from the local date for argparse."""
+    value = value.strip()
     try:
-        return date.fromisoformat(value)
-    except ValueError as err:
-        raise argparse.ArgumentTypeError("Date must use YYYY-MM-DD format.") from err
+        day_offset = int(value)
+    except ValueError:
+        try:
+            return date.fromisoformat(value)
+        except ValueError as err:
+            raise argparse.ArgumentTypeError(
+                "Date must use YYYY-MM-DD format or a day offset such as 0 or -1."
+            ) from err
+    if day_offset > 0:
+        raise argparse.ArgumentTypeError("Day offset must be 0 or a negative integer.")
+    try:
+        return date.today() + timedelta(days=day_offset)
+    except OverflowError as err:
+        raise argparse.ArgumentTypeError("Day offset is out of range.") from err
 
 
 def parse_positive_int(value: str) -> int:
@@ -210,7 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--date",
         required=True,
         type=parse_date,
-        help="Day to export (YYYY-MM-DD).",
+        help="Day to export (YYYY-MM-DD or local day offset: 0=today, -1=yesterday).",
     )
     parser.add_argument(
         "--output-folder",
