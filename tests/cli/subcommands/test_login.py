@@ -1,6 +1,7 @@
 """Tests for login and auth flow CLI commands."""
 
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -155,6 +156,7 @@ def test_cmd_login_web_flow(
 
 def test_cmd_login_installed_app_flow(
     mock_installed_flow_cls: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -169,12 +171,14 @@ def test_cmd_login_installed_app_flow(
     mock_creds.to_json.return_value = '{"token": "abc"}'
     mock_flow.run_local_server.return_value = mock_creds
 
+    monkeypatch.delenv("OAUTHLIB_RELAX_TOKEN_SCOPE", raising=False)
     run_test_login(
         client_secret_file=str(secret_file),
         token_file=str(token_file),
     )
     captured = capsys.readouterr()
     assert "Logged in successfully" in captured.out
+    assert os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] == "1"
 
 
 def test_unauthenticated_cli_setup(
