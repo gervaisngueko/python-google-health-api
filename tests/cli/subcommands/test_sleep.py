@@ -29,7 +29,7 @@ async def test_cli_sleep_commands(
     async def list_sleep_handler(
         request: aiohttp.web.Request,
     ) -> aiohttp.web.Response:
-        assert "sleep.interval.start_time" in request.query.get("filter", "")
+        assert "sleep.interval.end_time" in request.query.get("filter", "")
         return aiohttp.web.json_response(
             {
                 "dataPoints": [sleep_point_data],

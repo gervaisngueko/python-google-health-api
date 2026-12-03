@@ -1,0 +1,146 @@
+import json
+from datetime import date
+from zoneinfo import ZoneInfo
+
+from google_health_api.cli.commands import DATATYPE_COMMANDS
+from google_health_api.cli.main import build_parser
+from examples.export_health_data import (
+    build_cli_command,
+    day_bounds,
+    parse_list_output,
+    parse_rollup_output,
+    main,
+)
+
+
+def test_day_bounds_respect_timezone_daylight_saving() -> None:
+    start, end = day_bounds(date(2026, 3, 29), ZoneInfo("Europe/Paris"))
+
+    assert start.isoformat() == "2026-03-29T00:00:00+01:00"
+    assert end.isoformat() == "2026-03-30T00:00:00+02:00"
+
+
+def test_build_cli_command_uses_rollup_for_rollup_only_type() -> None:
+    target_day = date(2026, 12, 3)
+    start, end = day_bounds(target_day, ZoneInfo("UTC"))
+
+    command = build_cli_command(
+        "google-health-cli",
+        "total-calories",
+        target_day,
+        start,
+        end,
+        1000,
+    )
+
+    assert command == [
+        "google-health-cli",
+        "--output",
+        "json",
+        "total-calories",
+        "rollup",
+        "--start-date",
+        "2026-12-03",
+        "--end-date",
+        "2026-12-04",
+    ]
+
+
+def test_build_cli_command_caps_sleep_page_size() -> None:
+    target_day = date(2026, 12, 3)
+    start, end = day_bounds(target_day, ZoneInfo("UTC"))
+
+    command = build_cli_command(
+        "google-health-cli",
+        "sleep",
+        target_day,
+        start,
+        end,
+        1000,
+    )
+    params = json.loads(command[command.index("--params") + 1])
+
+    assert params["pageSize"] == 25
+    assert params["startTime"] == start.isoformat()
+    assert params["endTime"] == end.isoformat()
+
+
+def test_build_cli_command_is_accepted_for_every_data_type() -> None:
+    target_day = date(2026, 12, 3)
+    start, end = day_bounds(target_day, ZoneInfo("UTC"))
+    parser = build_parser()
+
+    for data_type in DATATYPE_COMMANDS:
+        command = build_cli_command(
+            "google-health-cli",
+            data_type,
+            target_day,
+            start,
+            end,
+            1000,
+        )
+        parser.parse_args(command[1:])
+
+
+def test_parse_list_output_keeps_records_before_error() -> None:
+    output = (
+        '{"name":"point-1"}\n'
+        '{\n  "error": {\n    "status": "INTERNAL",\n    "message": "API failed"\n  }\n}'
+    )
+
+    records, error = parse_list_output(output)
+
+    assert records == [{"name": "point-1"}]
+    assert error is not None
+    assert error["status"] == "INTERNAL"
+
+
+def test_parse_rollup_output_extracts_data_points() -> None:
+    output = json.dumps({"rollupDataPoints": [{"totalCalories": {"calories": 500}}]})
+
+    records, error = parse_rollup_output(output)
+
+    assert records == [{"totalCalories": {"calories": 500}}]
+    assert error is None
+
+
+def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch) -> None:
+    def fake_run_cli_command(_command, data_type, _environment, _timeout):
+        assert _command[0] == "fake-cli"
+        assert _environment
+        assert _timeout > 0
+        if data_type == "sleep":
+            return [{"name": "sleep-point"}], {
+                "status": "INTERNAL",
+                "message": "API failed",
+            }
+        return [{"name": data_type}], None
+
+    monkeypatch.setattr(
+        "examples.export_health_data.run_cli_command",
+        fake_run_cli_command,
+    )
+    monkeypatch.setattr(
+        "examples.export_health_data.shutil.which",
+        lambda executable: executable,
+    )
+    output_folder = tmp_path / "export"
+
+    result = main(
+        [
+            "--date",
+            "2026-12-03",
+            "--output-folder",
+            str(output_folder),
+            "--cli",
+            "fake-cli",
+        ]
+    )
+    output_file = output_folder / "google_health_data_2026-12-03.json"
+    payload = json.loads(output_file.read_text(encoding="utf-8"))
+
+    assert result == 1
+    assert payload["date"] == "2026-12-03"
+    assert len(payload["data"]) == len(DATATYPE_COMMANDS)
+    assert payload["data"]["sleep"] == [{"name": "sleep-point"}]
+    assert payload["errors"]["sleep"]["status"] == "INTERNAL"

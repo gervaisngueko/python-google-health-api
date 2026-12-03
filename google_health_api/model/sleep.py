@@ -292,7 +292,7 @@ SLEEP = DataType(
     "sleep",
     "sleep",
     Sleep,
-    "sleep.interval.start_time",
+    "sleep.interval.end_time",
     read_scopes=[HealthApiScope.SLEEP_READ],
     write_scopes=[HealthApiScope.SLEEP_WRITE],
 )

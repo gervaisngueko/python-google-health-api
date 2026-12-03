@@ -157,6 +157,20 @@ Verify with a live account using the browser-based OAuth 2.0 Installed App Flow:
 
 The package installs a real binary executable `google-health-cli` designed with **Agent DX** (AI Agent Developer Experience) and **Human DX** principles.
 
+### Exporting one day of health data
+
+After authenticating with `google-health-cli login`, export all CLI-supported data types to a JSON file:
+
+```powershell
+python examples\export_health_data.py `
+  --date 2026-12-03 `
+  --output-folder "C:\Users\gmngu\Documents\health-export" `
+  --token-file "C:\path\to\token.json" `
+  --timezone Europe/Paris
+```
+
+The timezone defaults to UTC. The script creates the output folder if needed, refuses to overwrite an existing export unless `--overwrite` is supplied, and records per-type errors in the JSON file.
+
 ### Key Capabilities
 * **Dynamic Schema Introspection**: Let agents query request/response layouts at runtime.
   ```bash
