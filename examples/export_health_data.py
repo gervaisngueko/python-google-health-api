@@ -295,7 +295,14 @@ def main(argv: list[str] | None = None) -> int:
     start_time, end_time = day_bounds(args.date, timezone)
     data: dict[str, list[dict[str, Any]]] = {}
     errors: dict[str, dict[str, Any]] = {}
-    for data_type in DATATYPE_COMMANDS:
+    total_types = len(DATATYPE_COMMANDS)
+    print(
+        f"Exporting {total_types} data types for {args.date.isoformat()} "
+        f"({timezone_name})",
+        flush=True,
+    )
+    for index, data_type in enumerate(DATATYPE_COMMANDS, start=1):
+        print(f"[{index}/{total_types}] Querying {data_type}...", flush=True)
         command = build_cli_command(
             cli,
             data_type,
@@ -313,6 +320,13 @@ def main(argv: list[str] | None = None) -> int:
         data[data_type] = records
         if error is not None:
             errors[data_type] = error
+        status = "completed with errors" if error is not None else "completed"
+        record_label = "record" if len(records) == 1 else "records"
+        print(
+            f"[{index}/{total_types}] {data_type}: {status}, "
+            f"{len(records)} {record_label}",
+            flush=True,
+        )
 
     payload = {
         "date": args.date.isoformat(),

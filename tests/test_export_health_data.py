@@ -131,7 +131,7 @@ def test_parse_rollup_output_extracts_data_points() -> None:
     assert error is None
 
 
-def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch) -> None:
+def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch, capsys) -> None:
     def fake_run_cli_command(_command, data_type, _environment, _timeout):
         assert _command[0] == "fake-cli"
         assert _environment
@@ -169,8 +169,16 @@ def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch) -> None:
     )
     output_file = output_folder / "google_health_data_2026-12-03.json"
     payload = json.loads(output_file.read_text(encoding="utf-8"))
+    terminal_output = capsys.readouterr().out
 
     assert result == 1
+    assert f"[1/{len(DATATYPE_COMMANDS)}] Querying steps..." in terminal_output
+    sleep_index = list(DATATYPE_COMMANDS).index("sleep") + 1
+    assert (
+        f"[{sleep_index}/{len(DATATYPE_COMMANDS)}] sleep: completed with errors, "
+        "1 record"
+    ) in terminal_output
+    assert "sleep-point" not in terminal_output
     assert payload["date"] == "2026-12-03"
     assert payload["timezone"] == "Europe/Paris"
     assert payload["interval"]["start"] == "2026-12-03T00:00:00+01:00"
