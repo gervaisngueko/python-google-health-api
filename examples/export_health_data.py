@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from google_health_api.cli.commands import DATATYPE_COMMANDS
 from google_health_api.model import DATATYPES
+from tzlocal import get_localzone
 
 DEFAULT_PAGE_SIZE = 1000
 LIMITED_PAGE_SIZE_TYPES = {"exercise", "sleep"}
@@ -219,8 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--timezone",
-        default="UTC",
-        help="IANA timezone for the calendar day (default: UTC).",
+        help="IANA timezone for the calendar day (default: machine's local timezone).",
     )
     parser.add_argument(
         "--token-file",
@@ -256,9 +256,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        timezone = ZoneInfo(args.timezone)
+        timezone = ZoneInfo(args.timezone) if args.timezone else get_localzone()
     except ZoneInfoNotFoundError:
-        parser.error(f"Unknown timezone: {args.timezone}")
+        if args.timezone:
+            parser.error(f"Unknown timezone: {args.timezone}")
+        parser.error("Could not determine the machine's local timezone.")
+    timezone_name = timezone.key
 
     cli = shutil.which(args.cli or "google-health-cli")
     if not cli:
@@ -301,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
 
     payload = {
         "date": args.date.isoformat(),
-        "timezone": args.timezone,
+        "timezone": timezone_name,
         "interval": {
             "start": start_time.isoformat(),
             "endExclusive": end_time.isoformat(),

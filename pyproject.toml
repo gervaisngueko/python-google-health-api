@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-cli = ["google-auth>=2.0", "google-auth-oauthlib>=1.0"]
+cli = ["google-auth>=2.0", "google-auth-oauthlib>=1.0", "tzlocal>=5.2"]
 webhook = ["cryptography>=43.0.0"]
 
 

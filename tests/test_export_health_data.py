@@ -124,6 +124,10 @@ def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch) -> None:
         "examples.export_health_data.shutil.which",
         lambda executable: executable,
     )
+    monkeypatch.setattr(
+        "examples.export_health_data.get_localzone",
+        lambda: ZoneInfo("Europe/Paris"),
+    )
     output_folder = tmp_path / "export"
 
     result = main(
@@ -141,6 +145,8 @@ def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch) -> None:
 
     assert result == 1
     assert payload["date"] == "2026-12-03"
+    assert payload["timezone"] == "Europe/Paris"
+    assert payload["interval"]["start"] == "2026-12-03T00:00:00+01:00"
     assert len(payload["data"]) == len(DATATYPE_COMMANDS)
     assert payload["data"]["sleep"] == [{"name": "sleep-point"}]
     assert payload["errors"]["sleep"]["status"] == "INTERNAL"

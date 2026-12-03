@@ -165,11 +165,10 @@ After authenticating with `google-health-cli login`, export all CLI-supported da
 python examples\export_health_data.py `
   --date 2026-12-03 `
   --output-folder "C:\Users\gmngu\Documents\health-export" `
-  --token-file "C:\path\to\token.json" `
-  --timezone Europe/Paris
+  --token-file "C:\path\to\token.json"
 ```
 
-The timezone defaults to UTC. The script creates the output folder if needed, refuses to overwrite an existing export unless `--overwrite` is supplied, and records per-type errors in the JSON file.
+The script uses the machine's local timezone by default; pass `--timezone Europe/Paris` to override it. It creates the output folder if needed, refuses to overwrite an existing export unless `--overwrite` is supplied, and records per-type errors in the JSON file.
 
 ### Key Capabilities
 * **Dynamic Schema Introspection**: Let agents query request/response layouts at runtime.
