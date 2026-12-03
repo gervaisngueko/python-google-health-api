@@ -15,6 +15,7 @@ classifiers = []
 dependencies = ["aiohttp>=3.7.3", "mashumaro>=3.12"]
 
 [project.optional-dependencies]
+cli = ["google-auth>=2.0", "google-auth-oauthlib>=1.0"]
 webhook = ["cryptography>=43.0.0"]
 
 

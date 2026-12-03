@@ -71,6 +71,12 @@ Install the package from PyPI using `uv`:
 uv pip install google-health-api
 ```
 
+To use the command-line interface, install its authentication dependencies too:
+
+```bash
+uv pip install "google-health-api[cli]"
+```
+
 ## Quickstart
 
 ```python
