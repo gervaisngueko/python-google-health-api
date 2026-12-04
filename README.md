@@ -159,7 +159,7 @@ The package installs a real binary executable `google-health-cli` designed with 
 
 ### Exporting one day of health data
 
-After authenticating with `google-health-cli login`, export all CLI-supported data types to a JSON file:
+After authenticating with `google-health-cli login`, export each CLI-supported data type to its own JSON file:
 
 ```powershell
 python examples\export_health_data.py `
@@ -168,7 +168,7 @@ python examples\export_health_data.py `
   --token-file "C:\path\to\token.json"
 ```
 
-For `--date`, use `YYYY-MM-DD` or a local-day offset: `0` is today, `-1` is yesterday, and `-2` is two days ago. The script uses the machine's local timezone by default; pass `--timezone Europe/Paris` to override it. It creates the output folder if needed, refuses to overwrite an existing export unless `--overwrite` is supplied, and records per-type errors in the JSON file.
+For `--date`, use `YYYY-MM-DD` or a local-day offset: `0` is today, `-1` is yesterday, and `-2` is two days ago. The script uses the machine's local timezone by default; pass `--timezone Europe/Paris` to override it. It creates a `<date>` subfolder inside the output folder and writes files named `google_health_data_<date>_<datatype>.json` there. Each file contains that data type's records and date/timezone metadata; a per-type error is included when applicable. Existing exports are not overwritten unless `--overwrite` is supplied.
 
 Alternatively, run `examples\export_health_data.bat` to be prompted for the date and output folder. The output folder defaults to `.\output` in the current directory and is created if needed. Its token prompt uses a configured default path if left blank.
 

@@ -282,9 +282,17 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     output_folder = args.output_folder.expanduser()
-    output_file = output_folder / f"google_health_data_{args.date.isoformat()}.json"
-    if output_file.exists() and not args.overwrite:
-        parser.error(f"{output_file} exists; pass --overwrite to replace it.")
+    date_folder = output_folder / args.date.isoformat()
+    output_files = {
+        data_type: date_folder
+        / f"google_health_data_{args.date.isoformat()}_{data_type}.json"
+        for data_type in DATATYPE_COMMANDS
+    }
+    existing_files = [path for path in output_files.values() if path.exists()]
+    if existing_files and not args.overwrite:
+        parser.error(
+            f"{existing_files[0]} exists; pass --overwrite to replace existing exports."
+        )
 
     environment = os.environ.copy()
     if args.token_file:
@@ -328,24 +336,30 @@ def main(argv: list[str] | None = None) -> int:
             flush=True,
         )
 
-    payload = {
-        "date": args.date.isoformat(),
-        "timezone": timezone_name,
-        "interval": {
-            "start": start_time.isoformat(),
-            "endExclusive": end_time.isoformat(),
-        },
-        "data": data,
-        "errors": errors,
-    }
+    date_folder.mkdir(parents=True, exist_ok=True)
+    for data_type, records in data.items():
+        payload = {
+            "date": args.date.isoformat(),
+            "timezone": timezone_name,
+            "interval": {
+                "start": start_time.isoformat(),
+                "endExclusive": end_time.isoformat(),
+            },
+            "dataType": data_type,
+            "data": records,
+        }
+        if data_type in errors:
+            payload["error"] = errors[data_type]
+        output_files[data_type].write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
 
-    output_folder.mkdir(parents=True, exist_ok=True)
-    output_file.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
     record_count = sum(len(records) for records in data.values())
-    print(f"Wrote {record_count} records to {output_file}")
+    print(
+        f"Wrote {record_count} records across {len(output_files)} files "
+        f"to {date_folder}"
+    )
     if errors:
         print(
             f"{len(errors)} of {len(data)} data types failed or returned partial results: "

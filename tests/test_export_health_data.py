@@ -167,8 +167,9 @@ def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch, capsys) -
             "fake-cli",
         ]
     )
-    output_file = output_folder / "google_health_data_2026-12-03.json"
-    payload = json.loads(output_file.read_text(encoding="utf-8"))
+    date_folder = output_folder / "2026-12-03"
+    sleep_file = date_folder / "google_health_data_2026-12-03_sleep.json"
+    payload = json.loads(sleep_file.read_text(encoding="utf-8"))
     terminal_output = capsys.readouterr().out
 
     assert result == 1
@@ -179,9 +180,59 @@ def test_main_writes_partial_results_and_errors(tmp_path, monkeypatch, capsys) -
         "1 record"
     ) in terminal_output
     assert "sleep-point" not in terminal_output
+    assert {path.name for path in date_folder.glob("*.json")} == {
+        f"google_health_data_2026-12-03_{data_type}.json"
+        for data_type in DATATYPE_COMMANDS
+    }
+    assert not (date_folder / "google_health_data_2026-12-03.json").exists()
+    assert date_folder.is_dir()
     assert payload["date"] == "2026-12-03"
     assert payload["timezone"] == "Europe/Paris"
     assert payload["interval"]["start"] == "2026-12-03T00:00:00+01:00"
-    assert len(payload["data"]) == len(DATATYPE_COMMANDS)
-    assert payload["data"]["sleep"] == [{"name": "sleep-point"}]
-    assert payload["errors"]["sleep"]["status"] == "INTERNAL"
+    assert payload["dataType"] == "sleep"
+    assert payload["data"] == [{"name": "sleep-point"}]
+    assert payload["error"]["status"] == "INTERNAL"
+    steps_payload = json.loads(
+        (date_folder / "google_health_data_2026-12-03_steps.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert steps_payload["dataType"] == "steps"
+    assert steps_payload["data"] == [{"name": "steps"}]
+    assert "error" not in steps_payload
+
+
+def test_main_checks_all_type_files_before_exporting(tmp_path, monkeypatch) -> None:
+    output_folder = tmp_path / "export"
+    date_folder = output_folder / "2026-12-03"
+    date_folder.mkdir(parents=True)
+    existing_file = date_folder / "google_health_data_2026-12-03_sleep.json"
+    existing_file.write_text("existing export", encoding="utf-8")
+
+    monkeypatch.setattr(
+        "examples.export_health_data.run_cli_command",
+        lambda *_args: pytest.fail("CLI should not run when an export already exists"),
+    )
+    monkeypatch.setattr(
+        "examples.export_health_data.shutil.which",
+        lambda executable: executable,
+    )
+    monkeypatch.setattr(
+        "examples.export_health_data.get_localzone",
+        lambda: ZoneInfo("UTC"),
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        main(
+            [
+                "--date",
+                "2026-12-03",
+                "--output-folder",
+                str(output_folder),
+                "--cli",
+                "fake-cli",
+            ]
+        )
+
+    assert exc_info.value.code == 2
+    assert existing_file.read_text(encoding="utf-8") == "existing export"
